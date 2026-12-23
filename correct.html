@@ -67,6 +67,21 @@
                 Text exports from REW, about 3 positions per speaker is plenty. Speakers without files are left
                 unchanged. Heights are not used for the sub unless you tick them.
               </p>
+              <details class="export-help">
+                <summary>REW export settings</summary>
+                <p class="hint">In REW: File → Export → Export measurement as text.</p>
+                <ul class="hint">
+                  <li><strong>Range:</strong> use range of measurement (it must cover 20 Hz to 20 kHz)</li>
+                  <li><strong>Resolution:</strong> 96 or 48 PPO</li>
+                  <li><strong>Smoothing:</strong> none, it is done here</li>
+                  <li><strong>Delimiter:</strong> space or tab</li>
+                  <li><strong>Use computer's number format:</strong> off, decimal commas are misread</li>
+                </ul>
+                <p class="hint">
+                  For pink noise, save the RTA in an RTA mode (1/48 octave), not Spectrum, and keep Dynamic EQ off
+                  on the input you measure through.
+                </p>
+              </details>
               <div id="speaker-rows"></div>
               <p id="measure-error" class="error" hidden></p>
             </div>

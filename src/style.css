@@ -515,6 +515,19 @@ th {
   border-bottom: none;
 }
 
+.export-help {
+  margin: 0.5rem 0;
+}
+
+.export-help summary {
+  cursor: pointer;
+}
+
+.export-help ul {
+  margin: 0.3rem 0;
+  padding-left: 1.2rem;
+}
+
 .sub-pick {
   display: inline-flex;
   align-items: center;
