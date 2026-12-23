@@ -515,6 +515,18 @@ th {
   border-bottom: none;
 }
 
+.sub-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.sub-pick:has(input:disabled) {
+  opacity: 0.55;
+}
+
 .channel-name {
   min-width: 3.5rem;
   font-weight: 700;

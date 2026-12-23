@@ -59,6 +59,18 @@ export function isLargeSpeaker(channel: AdyChannel): boolean {
   return channel.customSpeakerType === 'L';
 }
 
+/** Height and ceiling channels: front/rear/surround height, top, Dolby-enabled, centre height, top surround. */
+const HEIGHT_ID = /^(FH|RH|SH|TF|TM|TR|FD|SD|BD|CH|TS)/;
+
+/**
+ * Whether a speaker counts towards the sub's common correction unless the user
+ * says otherwise: ear-level speakers do, heights don't (they are small, and often
+ * crossed over higher, which would widen the sub's band). Large speakers never count.
+ */
+export function defaultForSub(channel: AdyChannel): boolean {
+  return !isLargeSpeaker(channel) && !HEIGHT_ID.test(channel.commandId);
+}
+
 /** Both channels' written curves on the log grid, or null when either can't be read (the sub is then left alone). */
 function readableCurves(target: AdyChannel, measuredWith: AdyChannel): [number[], number[]] | null {
   try {
@@ -71,14 +83,17 @@ function readableCurves(target: AdyChannel, measuredWith: AdyChannel): [number[]
 
 /**
  * One SubCorrection per sub channel with a readable curve in both files, all sharing
- * the common error of the measured speakers that aren't Large. Empty when there are none.
+ * the common error of the measured speakers that aren't Large and that `include` accepts
+ * (all of them by default). Empty when there are none.
  */
 export function buildSubCorrections(
   target: AdyFile,
   measuredWith: AdyFile,
-  correction: Correction
+  correction: Correction,
+  include: (commandId: string) => boolean = () => true
 ): SubCorrection[] {
   const speakers = Object.keys(correction).filter((id) => {
+    if (!include(id)) return false;
     const channel = target.detectedChannels.find((c) => c.commandId === id);
     return !channel || !isLargeSpeaker(channel);
   });

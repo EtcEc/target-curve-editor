@@ -26,10 +26,11 @@ The start page offers two jobs:
    fading in around the cutoff if you set one, never more than the limit from
    your target; channel levels untouched apart from the sub's, see below). Load it on the AVR, measure again, and
    repeat with it as the measured-with file.
-   The sub is corrected too ("Correct the sub", on by default): what every
-   measured speaker has in common in the bass is the sub playing, so that part
-   goes to the sub, below about twice the crossover, while each speaker gets
-   its own error. Speakers set to Large play their own bass and are left out of
+   The sub is corrected too ("Correct the sub", on by default): what the
+   speakers have in common in the bass is the sub playing, so that part goes to
+   the sub, below about twice the crossover, while each speaker gets its own
+   error. "Use for sub" on each speaker's row picks which speakers count; heights
+   are off by default, so all speakers can be corrected in one go. Speakers set to Large play their own bass and are left out of
    the sub's share. The sub's trim moves with its curve's peak so its level stays
    where it was. The cutoff defaults to 0 (full range); set it higher to leave
    everything below it alone.

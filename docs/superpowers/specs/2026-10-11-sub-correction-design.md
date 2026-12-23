@@ -160,3 +160,7 @@ Test-first, synthetic data only.
 ## Later change (2026-10-11): Large speakers
 
 A speaker set to Large (`customSpeakerType` "L") plays its own bass, so it is left out of the common error, the "from N speakers" count and the crossover. Speakers with no type count as Small. If every measured speaker is Large, the sub gets no correction. (`customCrossover` was not used to detect this: some files carry values such as "10" that are not real crossover settings.)
+
+## Later change (2026-12-23): choosing the speakers used for the sub
+
+Each speaker row has a "Use for sub" tick. Only ticked speakers count in the common error, the "from N speakers" count and the crossover; every measured speaker still gets its own full correction. Heights start unticked: they are small and often crossed over higher, which would widen the sub's band. Large speakers are locked off. If no measured speaker is ticked, the sub is left unchanged and the page says so. This lets bed and height speakers be corrected in one round.

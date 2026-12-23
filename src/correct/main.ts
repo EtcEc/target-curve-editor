@@ -5,6 +5,7 @@ import {
   isSubwooferChannel,
   parseAdy,
   serializeAdy,
+  type AdyChannel,
   type AdyFile,
 } from '../ady';
 import {
@@ -34,7 +35,7 @@ import type { RolloffType } from '../rolloff';
 import { renderChecklist } from '../ui/checklist';
 import { bindFileNames, showFileName } from '../ui/filePick';
 import { createPreviewChart, setMeasuredLabel, updatePreviewChart } from './previewChart';
-import { buildSubCorrections, subStep, summarizeSubs, type SubCorrection } from '../subCorrection';
+import { buildSubCorrections, defaultForSub, isLargeSpeaker, subStep, summarizeSubs, type SubCorrection } from '../subCorrection';
 
 function el<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -57,6 +58,7 @@ const speakerRows = el<HTMLElement>('speaker-rows');
 const measureError = el<HTMLElement>('measure-error');
 const cutoffInput = el<HTMLInputElement>('cutoff');
 const correctSubInput = el<HTMLInputElement>('correct-sub');
+const subNote = el<HTMLElement>('sub-note');
 const correctionTable = el<HTMLElement>('correction-table');
 const correctionBody = correctionTable.querySelector('tbody') as HTMLElement;
 const measureWarnings = el<HTMLElement>('measure-warnings');
@@ -89,6 +91,8 @@ let cutoffHz = DEFAULT_CUTOFF_HZ;
 let chart: ReturnType<typeof createPreviewChart> | null = null;
 /** REW files picked per speaker; kept when either .ady is replaced. */
 const chosen = new Map<string, File[]>();
+/** "Use for sub" ticks the user changed, per speaker; the rest follow `defaultForSub`. */
+const subPicks = new Map<string, boolean>();
 /** Each bumped on a new request, so a slow read can't overwrite a newer one. */
 let targetLoads = 0;
 let withLoads = 0;
@@ -118,12 +122,19 @@ function base(): AdyFile | null {
   return measuredWith ?? target;
 }
 
+/** Whether a measured speaker counts towards the sub's common correction. */
+function usedForSub(commandId: string): boolean {
+  const channel = target?.detectedChannels.find((c) => c.commandId === commandId);
+  if (!channel || isLargeSpeaker(channel)) return false;
+  return subPicks.get(commandId) ?? defaultForSub(channel);
+}
+
 /** The subs getting the speakers' common correction (none when unticked or nothing is measured yet). */
 function currentSubs(): SubCorrection[] {
   const goal = target;
   const other = base();
   if (!result || !goal || !other || !paired || !correctSubInput.checked) return [];
-  return buildSubCorrections(goal, other, result.correction);
+  return buildSubCorrections(goal, other, result.correction, usedForSub);
 }
 
 function subTrims(subs: readonly SubCorrection[]): Map<string, ReturnType<typeof subStep>> {
@@ -255,11 +266,31 @@ function filesLabel(files: readonly File[]): string {
   return files.length === 0 ? 'No files' : files.length === 1 ? files[0].name : `${files.length} files`;
 }
 
+/** The "Use for sub" tick on a speaker's row; a Large speaker's is off for good. */
+function subPick(channel: AdyChannel): HTMLLabelElement {
+  const large = isLargeSpeaker(channel);
+  const label = document.createElement('label');
+  label.className = 'sub-pick';
+  if (large) label.title = 'Set to Large, so it plays its own bass and says little about the sub';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.dataset.subPick = channel.commandId;
+  box.checked = usedForSub(channel.commandId);
+  box.disabled = large || !correctSubInput.checked;
+  box.addEventListener('change', () => {
+    subPicks.set(channel.commandId, box.checked);
+    render();
+  });
+  label.append(box, large ? 'Large, not used for sub' : 'Use for sub');
+  return label;
+}
+
 /** One row per speaker with a multi-file input for its REW exports. */
 function buildRows(): void {
   speakerRows.replaceChildren();
   const other = base();
   if (!target || !other || !paired) return;
+  const hasSub = target.detectedChannels.some(isSubwooferChannel);
   for (const channel of target.detectedChannels) {
     if (isSubwooferChannel(channel)) continue;
     const id = channel.commandId;
@@ -299,6 +330,7 @@ function buildRows(): void {
       });
       pick.append(input, choose, label);
       row.appendChild(pick);
+      if (hasSub) row.appendChild(subPick(channel));
     }
     speakerRows.appendChild(row);
   }
@@ -384,7 +416,7 @@ function renderPreview(subs: readonly SubCorrection[]): void {
   previewHint.hidden = ids.length > 0;
   const channel = keep ? target.detectedChannels.find((c) => c.commandId === keep) : undefined;
   const sub = subs.find((s) => s.commandId === keep);
-  setMeasuredLabel(chart, sub ? 'Common to all speakers' : 'Measured');
+  setMeasuredLabel(chart, sub ? 'Common to speakers used for sub' : 'Measured');
   if (!result || !keep || !channel) {
     updatePreviewChart(chart, null, measuredWith !== null);
     return;
@@ -405,6 +437,9 @@ function render(): void {
   const subs = currentSubs();
   renderTable(subs);
   renderPreview(subs);
+  const noneUsed =
+    result !== null && correctSubInput.checked && !Object.keys(result.correction).some((id) => usedForSub(id));
+  show(subNote, noneUsed ? 'No measured speaker is used for the sub, so the sub is left unchanged.' : null);
   const goal = target;
   const other = base();
   if (result && goal && other) {
@@ -445,7 +480,13 @@ cutoffInput.addEventListener('change', () => {
 });
 
 previewChannel.addEventListener('change', () => renderPreview(currentSubs()));
-correctSubInput.addEventListener('change', () => render());
+correctSubInput.addEventListener('change', () => {
+  for (const box of speakerRows.querySelectorAll<HTMLInputElement>('input[data-sub-pick]')) {
+    const channel = target?.detectedChannels.find((c) => c.commandId === box.dataset.subPick);
+    box.disabled = !correctSubInput.checked || !channel || isLargeSpeaker(channel);
+  }
+  render();
+});
 
 for (const input of [detailInput, strengthInput, limitInput]) {
   input.addEventListener('input', () => {

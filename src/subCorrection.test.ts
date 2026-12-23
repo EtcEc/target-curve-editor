@@ -8,6 +8,7 @@ import {
   buildSubCorrections,
   commonError,
   crossoverHz,
+  defaultForSub,
   subBandWeight,
   subStep,
   summarizeSubs,
@@ -108,6 +109,22 @@ describe('buildSubCorrections', () => {
     expect(buildSubCorrections(target, target, correction)).toEqual([]);
   });
 
+  it('uses only the included speakers for the error, the count and the crossover', () => {
+    const target = ady();
+    target.detectedChannels[2].customCrossover = '150';
+    const [sub] = buildSubCorrections(target, target, correction, (id) => id === 'FL');
+    expect(sub.fromSpeakers).toBe(1);
+    expect(sub.error).toEqual(correction.FL.error);
+    expect(sub.crossoverHz).toBe(80);
+  });
+
+  it('never uses a Large speaker, and gives the sub nothing when no speaker is included', () => {
+    const target = ady();
+    target.detectedChannels[2].customSpeakerType = 'L';
+    expect(buildSubCorrections(target, target, correction, () => true)[0].fromSpeakers).toBe(1);
+    expect(buildSubCorrections(target, target, correction, () => false)).toEqual([]);
+  });
+
   it('skips a sub whose curve points cannot be read', () => {
     const broken = ady();
     broken.detectedChannels[1].customTargetCurvePoints = ['{nonsense}'];
@@ -121,6 +138,25 @@ describe('buildSubCorrections', () => {
     expect(buildSubCorrections(noCurve, ady(), correction)).toEqual([]);
     expect(buildSubCorrections(ady(), noCurve, correction)).toEqual([]);
     expect(buildSubCorrections(ady(), ady(), {})).toEqual([]);
+  });
+});
+
+describe('defaultForSub', () => {
+  const channel = (commandId: string, customSpeakerType = 'S') => ({
+    commandId,
+    customSpeakerType,
+    customTargetCurvePoints: [],
+    trimAdjustment: '0',
+  });
+
+  it('is on for ear-level speakers and off for heights and Large speakers', () => {
+    for (const id of ['FL', 'FR', 'C', 'SLA', 'SRA', 'SL', 'SR', 'SBL', 'SBR', 'FWL', 'FWR']) {
+      expect(defaultForSub(channel(id)), id).toBe(true);
+    }
+    for (const id of ['TFL', 'TFR', 'TML', 'TMR', 'TRL', 'TRR', 'FHL', 'RHR', 'SHL', 'FDL', 'SDR', 'BDL', 'CH', 'TS']) {
+      expect(defaultForSub(channel(id)), id).toBe(false);
+    }
+    expect(defaultForSub(channel('FL', 'L'))).toBe(false);
   });
 });
 

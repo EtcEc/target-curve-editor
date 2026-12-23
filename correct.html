@@ -65,7 +65,7 @@
               <h3 class="card-title">REW measurements</h3>
               <p class="hint">
                 Text exports from REW, about 3 positions per speaker is plenty. Speakers without files are left
-                unchanged.
+                unchanged. Heights are not used for the sub unless you tick them.
               </p>
               <div id="speaker-rows"></div>
               <p id="measure-error" class="error" hidden></p>
@@ -82,9 +82,10 @@
               </p>
               <label class="check"><input type="checkbox" id="correct-sub" checked /> Correct the sub</label>
               <p class="hint">
-                What all speakers share in the bass goes to the sub, what one speaker has on its own goes to that
-                speaker. Its level is kept where it was.
+                What the speakers ticked "Use for sub" share in the bass goes to the sub. Every measured speaker still
+                gets its own error corrected. The sub's level is kept where it was.
               </p>
+              <p id="sub-note" class="warning" hidden></p>
               <div class="settings">
                 <label class="field">
                   Detail
